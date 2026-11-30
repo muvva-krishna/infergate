@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -36,6 +37,7 @@ from ai_gateway.limits import (
 from ai_gateway.metering.pricing import PriceTable
 from ai_gateway.metering.usage import InProcessSink, RedisStreamSink, UsageSink
 from ai_gateway.models import EmbeddingRequest
+from ai_gateway.observability.logging import configure_logging
 from ai_gateway.observability.metrics import Metrics
 from ai_gateway.observability.tracing import setup_tracing
 from ai_gateway.openai_compat import (
@@ -96,6 +98,7 @@ def create_app(
     redis: Redis | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
+    configure_logging(settings.log_level, settings.log_format)
     config = config or GatewayConfig.load(settings.config_path)
     if redis is None and settings.redis_url:
         redis = make_redis(settings.redis_url)
@@ -180,6 +183,27 @@ def create_app(
             err = InvalidRequestError(f"request body exceeds {settings.max_body_bytes} bytes")
             return JSONResponse(err.to_openai(), status_code=413)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def log_requests(request: Request, call_next: Any) -> Any:
+        start = time.perf_counter()
+        response = await call_next(request)
+        latency_ms = round((time.perf_counter() - start) * 1000, 2)
+        level = (
+            logging.DEBUG if request.url.path in {"/health", "/ready", "/metrics"} else logging.INFO
+        )
+        logging.getLogger("ai_gateway.http").log(
+            level,
+            "http_request",
+            extra={
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "latency_ms": latency_ms,
+                "request_id": response.headers.get("x-request-id"),
+            },
+        )
+        return response
 
     @app.exception_handler(GatewayError)
     async def _gateway_error(_: Request, exc: GatewayError) -> JSONResponse:

@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     auth_enabled: bool = True
     otel_enabled: bool = False
     log_prompts: bool = False  # prompt/response logging is OFF by default
+    log_format: Literal["json", "text"] = "json"
+    log_level: str = "INFO"
     max_body_bytes: int = 1_000_000
     max_tokens_cap: int = 16_384
     key_cache_ttl_s: float = 30.0
