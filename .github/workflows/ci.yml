@@ -29,6 +29,8 @@ jobs:
       - run: uv sync --frozen
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
+      - name: Validate YAML manifests
+        run: uv run python -c "import pathlib, yaml; [list(yaml.safe_load_all(p.read_text())) for p in list(pathlib.Path('k8s').glob('*.yaml')) + [pathlib.Path('docker-compose.yml')]]"
       - name: Type-check
         run: uv run mypy
       - name: Migrations from an empty Postgres (alembic upgrade head)
@@ -52,5 +54,6 @@ jobs:
         run: |
           docker run -d --name gw -p 8080:8080 -e GATEWAY_DATABASE_URL=sqlite+aiosqlite:///:memory: -e GATEWAY_AUTH_ENABLED=false ai-gateway:ci
           for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+          curl -sf localhost:8080/metrics | grep -q "ai_gateway_"
           curl -sf localhost:8080/v1/chat/completions -H 'content-type: application/json' \
             -d '{"model":"chat-default","messages":[{"role":"user","content":"hi"}]}'

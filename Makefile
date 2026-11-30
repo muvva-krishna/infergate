@@ -1,4 +1,6 @@
-.PHONY: check test lint type fmt up down run
+.PHONY: install check test lint type fmt build up down run
+install:
+	uv sync
 check: lint type test
 test:
 	uv run pytest -q
@@ -8,6 +10,8 @@ type:
 	uv run mypy
 fmt:
 	uv run ruff format . && uv run ruff check --fix .
+build:
+	docker build -t ai-gateway:latest .
 up:
 	docker compose up -d redis postgres
 down:
