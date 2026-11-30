@@ -69,4 +69,3 @@ kubectl apply -f k8s/
 
 ---
 
-Based on https://github.com/chaitanya-mhetre/ai-gateway by chaitanya-mhetre, MIT License.
