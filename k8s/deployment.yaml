@@ -45,19 +45,16 @@ spec:
                 secretKeyRef:
                   name: ai-gateway-secrets
                   key: redis-url
-                  optional: true
             - name: GATEWAY_DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: ai-gateway-secrets
                   key: database-url
-                  optional: true
             - name: GATEWAY_KEY_PEPPER
               valueFrom:
                 secretKeyRef:
                   name: ai-gateway-secrets
                   key: key-pepper
-                  optional: true
           livenessProbe:
             httpGet:
               path: /health
@@ -83,6 +80,12 @@ spec:
               memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

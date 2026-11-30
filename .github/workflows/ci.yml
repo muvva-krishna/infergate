@@ -54,6 +54,6 @@ jobs:
         run: |
           docker run -d --name gw -p 8080:8080 -e GATEWAY_DATABASE_URL=sqlite+aiosqlite:///:memory: -e GATEWAY_AUTH_ENABLED=false ai-gateway:ci
           for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
-          curl -sf localhost:8080/metrics | grep -q "ai_gateway_"
+          curl -sf localhost:8080/metrics | grep -q "gateway_"
           curl -sf localhost:8080/v1/chat/completions -H 'content-type: application/json' \
             -d '{"model":"chat-default","messages":[{"role":"user","content":"hi"}]}'

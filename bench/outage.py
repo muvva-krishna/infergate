@@ -14,7 +14,7 @@ Scenarios (`--scenario`):
 `--breaker off` sets `min_requests` so high that the circuit never opens, to compare with it on.
 
 Each request records its start time, latency, status and the `X-Gateway-Provider` / `-Attempts`
-headers. Results go to bench/results/outage-*.json and are summarised in docs/benchmarks.md.
+headers. Results go to bench/results/outage-*.json and are summarised in README.md.
 
     uv run python -m bench.outage --scenario kill --breaker on
 """
@@ -288,6 +288,7 @@ async def main() -> None:
     }
     stamp = int(time.time())
     out = ROOT / "bench" / "results" / f"outage-{args.scenario}-breaker_{args.breaker}-{stamp}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=1))
     printable = {k: v for k, v in result.items() if k != "samples"}
     print(json.dumps(printable, indent=2))

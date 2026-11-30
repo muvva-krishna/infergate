@@ -60,7 +60,7 @@ def configure_logging(level: str = "INFO", log_format: str = "json") -> None:
     root = logging.getLogger()
     root.setLevel(level.upper())
 
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(sys.stderr)
     if log_format.lower() == "json":
         handler.setFormatter(JsonFormatter())
     else:

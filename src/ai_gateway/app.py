@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from redis.asyncio import Redis
+from sqlalchemy import text
 
 from ai_gateway import admin
 from ai_gateway.admin_users import AdminAuthenticator
@@ -278,7 +279,30 @@ def create_app(
         return {"status": "ok"}
 
     @app.get("/ready")
-    async def ready() -> dict[str, Any]:
-        return {"status": "ready", "providers": sorted(gateway.providers)}
+    async def ready() -> JSONResponse:
+        checks: dict[str, str] = {}
+        ok = True
+        try:
+            async with db.engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            checks["database"] = "ok"
+        except Exception:
+            checks["database"] = "error"
+            ok = False
+        if redis is not None:
+            try:
+                await redis.ping()
+                checks["redis"] = "ok"
+            except Exception:
+                checks["redis"] = "error"
+                ok = False
+        return JSONResponse(
+            {
+                "status": "ready" if ok else "degraded",
+                "providers": sorted(gateway.providers),
+                "checks": checks,
+            },
+            status_code=200 if ok else 503,
+        )
 
     return app

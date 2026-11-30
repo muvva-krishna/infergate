@@ -1,6 +1,6 @@
 """Prometheus metrics.
 
-Metric types used (see docs/LEARNING_GUIDE.md):
+Metric types used:
 - Counter   : only goes up (requests, tokens, cost). Query rates with `rate()`.
 - Histogram : buckets of observations (latency). Query percentiles with `histogram_quantile()`.
 - Gauge     : goes up and down (circuit state).

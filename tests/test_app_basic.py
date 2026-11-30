@@ -168,3 +168,60 @@ async def test_all_targets_failing_returns_502(settings: Settings) -> None:
         )
     assert r.status_code == 502
     assert r.json()["error"]["type"] == "all_targets_failed"
+
+
+async def test_ready_healthy_returns_200(client: httpx.AsyncClient) -> None:
+    r = await client.get("/ready")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    assert body["checks"] == {"database": "ok"}
+    assert "primary" in body["providers"]
+
+
+async def test_ready_degraded_when_database_unreachable(
+    settings: Settings, providers: dict[str, Provider], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = create_app(settings, config=make_config(), providers=providers)
+
+    class BrokenEngine:
+        def connect(self) -> object:
+            raise RuntimeError("db down")
+
+        async def dispose(self) -> None:
+            return None
+
+    async with app_client(app) as c:
+        monkeypatch.setattr(app.state.db, "engine", BrokenEngine())
+        r = await c.get("/ready")
+    assert r.status_code == 503
+    body = r.json()
+    assert body["status"] == "degraded"
+    assert body["checks"]["database"] == "error"
+
+
+async def test_ready_degraded_when_redis_unreachable(
+    settings: Settings, providers: dict[str, Provider]
+) -> None:
+    class BrokenRedis:
+        def register_script(self, script: str) -> object:
+            return lambda *args, **kwargs: None
+
+        async def ping(self) -> bool:
+            raise ConnectionError("redis down")
+
+        async def aclose(self) -> None:
+            return None
+
+    app = create_app(
+        settings,
+        config=make_config(),
+        providers=providers,
+        redis=BrokenRedis(),  # type: ignore[arg-type]
+    )
+    async with app_client(app) as c:
+        r = await c.get("/ready")
+    assert r.status_code == 503
+    body = r.json()
+    assert body["status"] == "degraded"
+    assert body["checks"] == {"database": "ok", "redis": "error"}

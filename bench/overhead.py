@@ -7,7 +7,7 @@ Both servers run locally as separate uvicorn processes (1 worker each).
     uv run python bench/overhead.py --requests 2000 --concurrency 50 --mode memory
     uv run python bench/overhead.py --mode redis   # needs `make up` (Redis on :56382, auth on)
 
-Results are appended to bench/results/ as JSON and summarised in docs/benchmarks.md.
+Results are written to bench/results/ as JSON and summarised in README.md.
 """
 
 from __future__ import annotations
@@ -219,6 +219,7 @@ async def main() -> None:
         },
     }
     out = ROOT / "bench" / "results" / f"overhead-{args.mode}-{int(time.time())}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))
     print(f"\nsaved {out.relative_to(ROOT)}")
